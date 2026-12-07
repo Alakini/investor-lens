@@ -1,0 +1,15 @@
+# Investor Lens watchlist
+# One ticker per line (Yahoo Finance format, e.g. BRK-B, SHEL.L). Lines starting with # are ignored.
+# Edit this file on GitLab and commit: the website rebuilds with the new list in a few minutes.
+# Keep it to about 25 tickers or fewer so the daily refresh stays quick and inside GitLab's free minutes.
+
+AAPL
+MSFT
+NVDA
+AMZN
+GOOGL
+META
+KO
+JNJ
+JPM
+XOM

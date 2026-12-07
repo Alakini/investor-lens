@@ -1,0 +1,52 @@
+# Investor Lens pipeline
+# - On every push: run the tests, then rebuild the website.
+# - On a schedule (Build > Pipeline schedules, e.g. weekdays 5 PM New York time): only rebuild the website with fresh data.
+
+stages:
+  - test
+  - deploy
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+.skip-on-schedule:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - when: on_success
+
+python-tests:
+  stage: test
+  image: python:3.12-slim
+  extends: .skip-on-schedule
+  cache:
+    key: pip
+    paths: [.cache/pip]
+  script:
+    - pip install --quiet -r requirements-dev.txt
+    - python -m pytest -q
+
+engine-tests:
+  stage: test
+  image: node:20-alpine
+  extends: .skip-on-schedule
+  script:
+    - node --test tests/engine.test.mjs
+
+# Fetches the watchlist from Yahoo Finance / SEC EDGAR / FRED and publishes the site with GitLab Pages.
+# If nothing can be fetched, the job fails and the previous site stays online.
+pages:
+  stage: deploy
+  image: python:3.12-slim
+  cache:
+    key: pip
+    paths: [.cache/pip]
+  script:
+    - pip install --quiet -r requirements.txt
+    - python build_site.py
+  pages: true
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

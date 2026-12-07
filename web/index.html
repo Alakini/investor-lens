@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investor Lens</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a research desk's rating sheet: exact, calm, every number traceable.
+   IDEA: a panel of 19 judges scoring the same stock; the verdict grid is the page.
+   PICTURE: the scorecard matrix (investors × your tickers) with consensus bars on top.
+   COLOUR and TYPE: black and white plus one mint field; Space Grotesk 700 + Inter; buy/hold/sell as tinted chips.
+   LAYOUT: mint input band, sticky tab rail, then the grid or one investor's sheets stacked per ticker. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0a0a);--ink:light-dark(#0a0a0a,#f1f1f1);--mute:light-dark(#5a5a5a,#a3a3a3);
+--line:light-dark(#e3e3e3,#262626);--soft:light-dark(#f6f6f4,#141414);
+--field:light-dark(#b8f5d0,#0d1912);--fieldInk:light-dark(#0a0a0a,#b8f5d0);--fieldLine:light-dark(#0a0a0a,#b8f5d0);
+--buy:light-dark(#0a6e43,#4fe39a);--buyBg:light-dark(#d4f5e3,#0e2a1b);
+--hold:light-dark(#7a5200,#f2c45c);--holdBg:light-dark(#fff0c7,#2b220e);
+--sell:light-dark(#ad231b,#ff8579);--sellBg:light-dark(#fde0dc,#321513);
+--na:light-dark(#666,#9a9a9a);--naBg:light-dark(#eeeeee,#1c1c1c);
+--buyBar:light-dark(#17a463,#36c47f);--holdBar:light-dark(#e9b234,#d9a531);--sellBar:light-dark(#d9442f,#e5604f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;margin:0;line-height:1.1}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+/* top field */
+.top{background:var(--field);color:var(--fieldInk)}
+.top{padding-block:clamp(18px,2.6vw,32px)}
+.top h1{font-size:clamp(32px,4vw,44px);text-wrap:balance}
+.top p.lede{margin:.35em 0 .9em;max-width:70ch;font-size:16px}
+form.run{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+form.run input{flex:1 1 320px;min-height:48px;padding:10px 14px;font-size:16px;border:2px solid var(--fieldLine);border-radius:10px;background:var(--bg);color:var(--ink)}
+.btn{min-height:48px;padding:0 20px;border-radius:10px;border:2px solid var(--fieldLine);background:var(--fieldInk);color:var(--field);font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--fieldInk)}
+.btn:disabled{opacity:.55;cursor:progress}
+.status{margin-top:12px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.status b{font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;border:1.5px solid var(--fieldLine);font-weight:600;font-size:13px;white-space:nowrap}
+.note{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--bg);color:var(--ink);font-size:15px;max-width:820px}
+.note.err{border-left:4px solid var(--sell)}
+.wl{margin:8px 0 0;font-size:14px;max-width:820px}.wl:empty{display:none}
+details.set{margin-top:14px;font-size:14px}
+details.set summary{cursor:pointer;font-weight:600;min-height:32px;display:inline-flex;align-items:center}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-top:8px;max-width:980px}
+.setgrid label{display:grid;gap:4px;font-size:13px}
+.setgrid input,.setgrid select{min-height:44px;font-size:16px;padding:6px 10px;border-radius:8px;border:1.5px solid var(--fieldLine);background:var(--bg);color:var(--ink)}
+/* tabs */
+nav.tabs{border-bottom:1px solid var(--line);background:var(--bg);z-index:5}
+@media(min-width:900px){nav.tabs{position:sticky;top:0}}
+.rail{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);scrollbar-width:thin}
+.rail .grp{flex:none;align-self:center;font-size:12px;color:var(--mute);padding:0 4px 0 12px;white-space:nowrap}
+.rail button{flex:none;min-height:44px;padding:0 13px;border-radius:8px;border:0;background:transparent;cursor:pointer;font-weight:600;font-size:15px;white-space:nowrap}
+.rail button:hover{background:var(--soft)}
+.rail button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+/* chips */
+.chip{display:inline-block;min-width:52px;text-align:center;padding:3px 8px;border-radius:6px;font-weight:700;font-size:13px;line-height:1.3;white-space:nowrap}
+.chip.Buy{background:var(--buyBg);color:var(--buy)}.chip.Hold{background:var(--holdBg);color:var(--hold)}.chip.Sell{background:var(--sellBg);color:var(--sell)}.chip.NA{background:var(--naBg);color:var(--na)}
+.chip.big{font-size:20px;padding:6px 16px;border:2px solid currentColor;border-radius:9px;font-family:"Space Grotesk",sans-serif}
+/* scorecard */
+.heads{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-bottom:22px}
+.head{border:1px solid var(--line);border-radius:12px;padding:14px}
+.head .t{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:22px}
+.head .nm{color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head .px{font-size:15px;margin:4px 0 10px}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--naBg)}
+.bar i{display:block;height:100%}
+.bar .b{background:var(--buyBar)}.bar .h{background:var(--holdBar)}.bar .s{background:var(--sellBar)}
+.tally{display:flex;gap:12px;font-size:13px;margin-top:6px;color:var(--mute)}
+.tally b{color:var(--ink)}
+.verdict{margin-top:8px;font-size:14px;font-weight:600}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.matrix th.tk,.matrix td.c{text-align:center}
+.matrix td.inv{white-space:nowrap}
+.matrix td.inv small{display:block;color:var(--mute);font-size:12px}
+.matrix tr.g td{background:var(--soft);font-size:12px;font-weight:600;color:var(--mute);padding:5px 10px}
+.matrix button.chip{border:0;cursor:pointer;min-height:30px}
+.matrix button.chip:hover{outline:2px solid currentColor}
+/* investor sheets */
+.ihead{display:grid;gap:6px;margin-bottom:18px;max-width:820px}
+.ihead h2{font-size:clamp(28px,3.4vw,40px)}
+.ihead .style{font-size:14px;color:var(--mute);font-weight:600}
+.ihead p{margin:0;font-size:17px}
+.extra{margin:0 0 18px;padding:12px 14px;border-radius:10px;background:var(--soft);font-size:14px;max-width:820px}
+.card{border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px);margin-bottom:18px}
+.card header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.card .t{font-family:"Space Grotesk",sans-serif;font-size:26px;font-weight:700}
+.card .t span{font-family:Inter,sans-serif;font-size:15px;font-weight:500;color:var(--mute);margin-left:8px}
+.card .sum{font-size:17px;margin:10px 0 6px;max-width:75ch}
+.meter{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin-bottom:12px}
+.meter .bar{width:160px;height:8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:18px}
+.cols h4{font-size:15px;margin:10px 0 4px}
+.chk td{font-size:14px}.chk td.v{font-variant-numeric:tabular-nums}
+.chk td.r{color:var(--mute)}
+.chk td.m{width:34px;text-align:center;font-weight:700}
+.m.p{color:var(--buy)}.m.f{color:var(--sell)}.m.n{color:var(--na)}
+.when{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:16px}
+.when section{border-radius:10px;padding:12px 14px}
+.when .bi{background:var(--buyBg)}.when .si{background:var(--sellBg)}
+.when h4{font-size:15px;margin-bottom:4px}
+.when .bi h4{color:var(--buy)}.when .si h4{color:var(--sell)}
+.when ul{margin:0;padding-left:18px;font-size:14px}.when li{margin:4px 0}
+.cav{font-size:13px;color:var(--mute);margin:12px 0 0}
+.warn{font-size:14px;margin:10px 0 0;padding:8px 12px;border-radius:8px;background:var(--holdBg);color:var(--hold)}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
+.foot{font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+.foot p{margin:.3em 0;max-width:90ch}
+.copy{min-height:40px;padding:0 14px;border-radius:8px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-weight:600;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.row h2{font-size:24px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.chk td.m{width:auto;text-align:start}.card .t span{display:block;margin:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top band">
+  <div class="wrap">
+    <h1>Investor Lens</h1>
+    <p class="lede">Run one or more stocks through 19 legendary investors' rules at once. Each gives Buy, Hold or Sell with its reasons, the indicators it checked, and the prices or conditions that would change its mind.</p>
+    <form class="run" id="runForm" autocomplete="off">
+      <label for="tickers" style="position:absolute;left:-9999px">Tickers</label>
+      <input id="tickers" name="tickers" placeholder="e.g. AAPL, MSFT, KO, NVDA" spellcheck="false" autocapitalize="characters">
+      <button class="btn" id="runBtn" type="submit">Analyze</button>
+      <button class="btn ghost" id="demoBtn" type="button">Show demo</button>
+    </form>
+    <div class="status" id="status"></div>
+    <p class="wl" id="wlHint"></p>
+    <div id="notice"></div>
+    <details class="set" id="settings">
+      <summary>Assumptions</summary>
+      <div class="setgrid">
+        <label>Risk-free rate (%)<input id="s_rf" type="number" step="0.1" min="0" max="20"></label>
+        <label>Expected market return (%)<input id="s_mktRet" type="number" step="0.1" min="0" max="30"></label>
+        <label>Discount rate for value models (%)<input id="s_disc" type="number" step="0.5" min="4" max="25"></label>
+        <label>Long-run market P/E<input id="s_mktPE" type="number" step="0.5" min="5" max="40"></label>
+        <label>Fed / liquidity stance<select id="s_fed"><option value="auto">Auto (from Fed rate data)</option><option value="easing">Easing</option><option value="neutral">Neutral</option><option value="tightening">Tightening</option></select></label>
+      </div>
+    </details>
+  </div>
+</header>
+<nav class="tabs" aria-label="Investors"><div class="rail" id="rail" role="tablist"></div></nav>
+<main class="band"><div class="wrap" id="view"></div></main>
+<footer class="band foot"><div class="wrap">
+  <p><b>How to read this:</b> each tab applies one investor's published rules mechanically to the numbers. The investors themselves also used judgment, interviews and context that no formula captures, so treat a rating as a starting point for your own research, not a recommendation to trade. This is an educational screen, not financial advice.</p>
+  <p id="srcLine"></p>
+  <p>Free data sources: Yahoo Finance through the open-source yfinance library (unofficial, for personal use), SEC EDGAR company filings, and the Federal Reserve's target rate from FRED.</p>
+</div></footer>
+<script src="engine.js"></script>
+<script src="demo.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
